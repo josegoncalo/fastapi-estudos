@@ -1,0 +1,40 @@
+services:
+  # Container destinado ao desenvolvimento da API.
+  api:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      # Compartilha os arquivos do computador com o container.
+      - .:/workspace
+    working_dir: /workspace
+    # Aguarda o PostgreSQL ficar saudável.
+    depends_on:
+      db:
+        condition: service_healthy
+    # Mantém o container ativo para o VS Code.
+    command: sleep infinity
+  # Container do banco de dados PostgreSQL.
+  db:
+    image: postgres:16
+    container_name: postgres-fastapi
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fastapi_db
+      POSTGRES_USER: fastapi
+      POSTGRES_PASSWORD: 123456
+    ports:
+      # Porta 5451 no computador e 5432 no container.
+      - "5451:5432"
+    volumes:
+      # Mantém os dados do banco em um volume Docker.
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fastapi -d fastapi_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+# Volume persistente do PostgreSQL.
+volumes:
+  postgres_data:
